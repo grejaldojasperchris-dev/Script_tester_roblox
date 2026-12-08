@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Roblox Testing Place for Script</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/fengari-web@0.1.4/dist/fengari-web.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #0f172a; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #f8fafc; }
+  #viewport { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
+
+  /* Top Bar */
+  .topbar {
+    position: fixed; top: 8px; left: 8px; right: 8px; z-index: 20;
+    display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between;
+    background: rgba(15, 23, 42, 0.92); border: 1px solid #334155; border-radius: 12px; padding: 7px 9px;
+  }
+  .brand { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 12px; color: #38bdf8; }
+  .avatar-chip { display: flex; align-items: center; gap: 5px; background: #1e293b; padding: 3px 7px; border-radius: 8px; border: 1px solid #334155; }
+  .avatar-chip img { width: 22px; height: 22px; border-radius: 50%; background: #0f172a; object-fit: cover; }
+  .avatar-chip input {
+    width: 104px; background: transparent; border: none; color: #f8fafc; font-size: 12px; outline: none; user-select: text; -webkit-user-select: text;
+  }
+  .btn {
+    border: none; border-radius: 8px; padding: 6px 10px; font-size: 11px; font-weight: 700; cursor: pointer;
+    color: #fff; background: #2563eb;
+  }
+  .btn:active { transform: scale(0.96); }
+  .btn-green { background: #16a34a; }
+  .btn-red { background: #dc2626; }
+  .btn-slate { background: #334155; }
+  .btn-amber { background: #d97706; }
+  .btn-cyan { background: #0891b2; }
+
+  /* Script Activator Drawer */
+  #executorPanel {
+    position: fixed; top: 56px; left: 8px; right: 8px; max-width: 720px; margin: 0 auto; z-index: 30;
+    background: rgba(15, 23, 42, 0.97); border: 1px solid #475569; border-radius: 14px;
+    padding: 9px; display: flex; flex-direction: column; gap: 7px;
+    box-shadow: 0 16px 36px rgba(0,0,0,0.65);
+  }
+  #executorPanel.hidden { display: none; }
+  .panel-header { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 700; color: #e2e8f0; }
+  .preset-row { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 2px; }
+  .preset-row button { white-space: nowrap; font-size: 11px; padding: 5px 8px; }
+  #scriptBox {
+    width: 100%; height: 150px; background: #020617; color: #a5f3fc; border: 1px solid #334155;
+    border-radius: 10px; padding: 9px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px; line-height: 1.4; resize: vertical; outline: none;
+    user-select: text; -webkit-user-select: text;
+  }
+  .action-row { display: flex; flex-wrap: wrap; gap: 5px; }
+  #consoleBox {
+    width: 100%; height: 86px; background: #090d16; border: 1px solid #1e293b; border-radius: 8px;
+    padding: 6px 8px; font-family: monospace; font-size: 11px; overflow-y: auto; color: #cbd5e1;
+    user-select: text; -webkit-user-select: text;
+  }
+  .log-info { color: #38bdf8; }
+  .log-warn { color: #fbbf24; }
+  .log-err { color: #f87171; }
+  .log-ok { color: #4ade80; }
+
+  /* Simulated ScreenGui Overlay */
+  #robloxGuiLayer { position: fixed; inset: 0; pointer-events: none; z-index: 40; }
+  .sim-gui-el { pointer-events: auto; position: fixed; }
+
+  /* Mobile Touch Controls */
+  #joystickZone {
+    position: fixed; bottom: 24px; left: 22px; width: 120px; height: 120px; z-index: 25;
+    border-radius: 50%; background: rgba(148, 163, 184, 0.16); border: 2px solid rgba(148, 163, 184, 0.42);
+    touch-action: none;
+  }
+  #joystickKnob {
+    position: absolute; top: 50%; left: 50%; width: 50px; height: 50px; margin: -25px 0 0 -25px;
+    border-radius: 50%; background: rgba(56, 189, 248, 0.82); border: 2px solid #e0f2fe;
+    pointer-events: none;
+  }
+  #jumpBtn {
+    position: fixed; bottom: 32px; right: 24px; width: 84px; height: 84px; z-index: 25;
+    border-radius: 50%; background: rgba(34, 197, 94, 0.35); border: 2px solid rgba(74, 222, 128, 0.85);
+    color: #fff; font-weight: 800; font-size: 13px;
+    display: flex; align-items: center; justify-content: center; touch-action: none;
+  }
+  #jumpBtn:active { background: rgba(34, 197, 94, 0.65); transform: scale(0.95); }
+</style>
+</head>
+<body>
+
+<canvas id="viewport"></canvas>
+<div id="robloxGuiLayer"></div>
+
+<!-- Top Bar -->
+<div class="topbar">
+  <div class="brand">
+    <span>🧱 Studio Baseplate</span>
+    <div class="avatar-chip">
+      <img id="avatarImg" alt="Avatar" src="https://tr.rbxcdn.com/30DAY-AvatarHeadshot-placeholder/150/150/AvatarHeadshot/Png/noFilter" onerror="this.style.display='none'" />
+      <input id="usernameInput" type="text" value="jasper109555" placeholder="Roblox Username" />
+      <button class="btn btn-slate" style="padding:4px 7px;font-size:11px;" onclick="loadRobloxAvatar()">Load</button>
+    </div>
+  </div>
+  <div style="display:flex;gap:5px;flex-wrap:wrap;">
+    <button class="btn" onclick="toggleExecutor()">⚡ Activator</button>
+    <button class="btn btn-green" onclick="joinInsaneElevator()">🎢 Insane Elevator</button>
+    <button class="btn btn-red" onclick="resetWorld()">Reset</button>
+  </div>
+</div>
+
+<!-- Script Activator Box -->
+<div id="executorPanel">
+  <div class="panel-header">
+    <span>⚡ Studio / Executor Script Activator</span>
+    <button class="btn btn-slate" style="padding:3px 8px;" onclick="toggleExecutor()">✕</button>
+  </div>
+  <div class="preset-row">
+    <button class="btn btn-slate" onclick="loadPreset('part')">+ Parts</button>
+    <button class="btn btn-slate" onclick="loadPreset('speed')">⚡ Speed 50</button>
+    <button class="btn btn-slate" onclick="loadPreset('fly')">🕊️ Fly V2</button>
+    <button class="btn btn-slate" onclick="loadPreset('gui')">🖥️ GUI On/Off</button>
+    <button class="btn btn-slate" onclick="loadPreset('drag')">☰ Drag ON/OFF</button>
+    <button class="btn btn-slate" onclick="loadPreset('heli')">🚁 Heli Rig</button>
+  </div>
+  <textarea id="scriptBox" spellcheck="false" autocorrect="off" autocapitalize="off" placeholder="Paste any Roblox Studio or Executor Lua/Luau script here...">-- Spawn a glowing part & boost character
+local p = Instance.new("Part")
+p.Name = "NeonBlock"
+p.Size = Vector3.new(4, 4, 4)
+p.Position = Vector3.new(0, 6, -10)
+p.Color = Color3.fromRGB(0, 210, 255)
+p.Anchored = true
+p.Parent = workspace
+
+local hum = game.Players.LocalPlayer.Character.Humanoid
+hum.WalkSpeed = 32
+hum.JumpPower = 75
+print("Activated! WalkSpeed:", hum.WalkSpeed)</textarea>
+  <div class="action-row">
+    <button class="btn btn-green" onclick="runLuaScript()">▶ Activate</button>
+    <button class="btn btn-cyan" onclick="instantPaste()">📋 Instant Paste</button>
+    <button class="btn btn-slate" onclick="copyScriptBox()">Copy</button>
+    <button class="btn btn-amber" onclick="clearScriptBox()">Clear</button>
+    <button class="btn btn-red" onclick="clearConsole()">Clear Log</button>
+  </div>
+  <div id="consoleBox"><div class="log-info">[Studio Sandbox] Ready. Bound to active username character + Roblox API bridge.</div></div>
+</div>
+
+<!-- Touch Controls -->
+<div id="joystickZone"><div id="joystickKnob"></div></div>
+<div id="jumpBtn">JUMP</div>
+
+<script>
+/* ================= CONSOLE & INSTANT PASTE ================= */
+const consoleBox = document.getElementById("consoleBox");
+const scriptBox = document.getElementById("scriptBox");
+
+function logMsg(text, cls = "") {
+  const div = document.createElement("div");
+  div.className = cls;
+  div.textContent = text;
+  consoleBox.appendChild(div);
+  consoleBox.scrollTop = consoleBox.scrollHeight;
+}
+function clearConsole() { consoleBox.innerHTML = ""; }
+function toggleExecutor() { document.getElementById("executorPanel").classList.toggle("hidden"); }
+function clearScriptBox() { scriptBox.value = ""; }
+function copyScriptBox() {
+  navigator.clipboard?.writeText(scriptBox.value);
+  logMsg("[Clipboard] Copied script.", "log-ok");
+}
+
+async function instantPaste() {
+  try {
+    if (navigator.clipboard && navigator.clipboard.readText) {
+      const txt = await navigator.clipboard.readText();
+      if (txt) {
+        scriptBox.value = txt;
+        logMsg(`[Paste] Pasted ${txt.length} chars instantly.`, "log-ok");
+        return;
+      }
+    }
+  } catch (_) {}
+  scriptBox.focus();
+  logMsg("[Paste] Tap & hold inside the box to paste from clipboard.", "log-info");
+}
+
+function joinInsaneElevator() {
+  const placeId = "4104106043";
+  const loaderSnippet = `loadstring(game:HttpGet("https://raw.githubusercontent.com/grejaldojasperchris-dev/Roblox_testing_place_for_scripting_v2/main/script.lua"))()`;
+  navigator.clipboard?.writeText(loaderSnippet);
+  logMsg("[Launch] Opening Insane Elevator (" + placeId + ") for Delta Executor. Loader copied.", "log-ok");
+  window.location.href = `roblox://placeId=${placeId}`;
+}
+
+/* ================= THREE.JS BASEPLATE, RIG & HELI ================= */
+const canvas = document.getElementById("viewport");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x60a5fa);
+scene.fog = new THREE.Fog(0x60a5fa, 110, 290);
+
+const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 600);
+
+scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x334155, 0.85));
+const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+dirLight.position.set(45, 85, 40);
+scene.add(dirLight);
+
+const baseplate = new THREE.Mesh(
+  new THREE.BoxGeometry(240, 2, 240),
+  new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.8 })
+);
+baseplate.position.y = -1;
+scene.add(baseplate);
+
+const gridHelper = new THREE.GridHelper(240, 120, 0x94a3b8, 0x475569);
+gridHelper.position.y = 0.02;
+scene.add(gridHelper);
+
+// Character Rig (always represents current username's character)
+const character = new THREE.Group();
+const headMat = new THREE.MeshStandardMaterial({ color: 0xfacc15 });
+const torsoMat = new THREE.MeshStandardMaterial({ color: 0x2563eb });
+const legMat = new THREE.MeshStandardMaterial({ color: 0x16a34a });
+
+const torso = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 1), torsoMat);
+torso.position.y = 3;
+const head = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, 1.2), headMat);
+head.position.y = 4.7;
+const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.9, 2, 0.9), headMat);
+leftArm.position.set(-1.5, 3, 0);
+const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.9, 2, 0.9), headMat);
+rightArm.position.set(1.5, 3, 0);
+const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.95, 2, 0.95), legMat);
+leftLeg.position.set(-0.5, 1, 0);
+const rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.95, 2, 0.95), legMat);
+rightLeg.position.set(0.5, 1, 0);
+
+character.add(torso, head, leftArm, rightArm, leftLeg, rightLeg);
+scene.add(character);
+
+const playerProfile = {
+  username: "jasper109555",
+  displayName: "jasper109555",
+  userId: 0
+};
+
+let heliGroup = null;
+let mainRotor = null;
+let tailRotor = null;
+
+function spawnHelicopterRig() {
+  if (heliGroup) scene.remove(heliGroup);
+  heliGroup = new THREE.Group();
+  const cabin = new THREE.Mesh(
+    new THREE.BoxGeometry(3.4, 2.8, 5.2),
+    new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.3, roughness: 0.4 })
+  );
+  cabin.position.set(0, 2.6, 0);
+  const boom = new THREE.Mesh(
+    new THREE.BoxGeometry(0.9, 0.9, 6.5),
+    new THREE.MeshStandardMaterial({ color: 0x38bdf8 })
+  );
+  boom.position.set(0, 3.1, 5.5);
+
+  const skidL = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 6.2), new THREE.MeshStandardMaterial({ color: 0x94a3b8 }));
+  skidL.position.set(-1.5, 0.2, 0);
+  const skidR = skidL.clone();
+  skidR.position.x = 1.5;
+
+  mainRotor = new THREE.Mesh(
+    new THREE.BoxGeometry(11, 0.14, 0.65),
+    new THREE.MeshStandardMaterial({ color: 0xf8fafc })
+  );
+  mainRotor.position.set(0, 4.3, 0);
+
+  tailRotor = new THREE.Mesh(
+    new THREE.BoxGeometry(0.14, 2.2, 0.45),
+    new THREE.MeshStandardMaterial({ color: 0xfacc15 })
+  );
+  tailRotor.position.set(0.55, 3.2, 8.5);
+
+  heliGroup.add(cabin, boom, skidL, skidR, mainRotor, tailRotor);
+  heliGroup.position.set(character.position.x + 6, 0, character.position.z - 6);
+  scene.add(heliGroup);
+  logMsg("[World] Spawned 3D Helicopter rig near " + playerProfile.username + ".", "log-ok");
+}
+
+function loadPreset(type) {
+  if (type === "part") {
+    scriptBox.value = `for i = 1, 5 do
+  local part = Instance.new("Part")
+  part.Size = Vector3.new(3, 3, 3)
+  part.Position = Vector3.new((i - 3) * 5, 4 + i, -12)
+  part.Color = Color3.fromRGB(255, 80 + i * 30, 50)
+  part.Anchored = true
+  part.Parent = workspace
+end
+print("Spawned 5 staircase parts!")`;
+  } else if (type === "speed") {
+    scriptBox.value = `local hum = game:GetService("Players").LocalPlayer.Character.Humanoid
+hum.WalkSpeed = 50
+hum.JumpPower = 95
+print("WalkSpeed:", hum.WalkSpeed, "JumpPower:", hum.JumpPower)`;
+  } else if (type === "fly") {
+    scriptBox.value = `local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local char = Players.LocalPlayer.Character
+local hrp = char.HumanoidRootPart
+local hum = char.Humanoid
+local speed = 42
+
+hrp.CFrame = CFrame.new(hrp.Position.X, math.max(hrp.Position.Y + 8, 10), hrp.Position.Z)
+RunService.Heartbeat:Connect(function(dt)
+  local md = hum.MoveDirection
+  local nextPos = hrp.Position + Vector3.new(md.X * speed * dt, 0, md.Z * speed * dt)
+  hrp.CFrame = CFrame.new(nextPos.X, nextPos.Y, nextPos.Z)
+end)
+print("[Fly V2] Active on " .. Players.LocalPlayer.Name .. "! Use joystick/WASD to fly.")`;
+  } else if (type === "gui") {
+    scriptBox.value = `local sg = Instance.new("ScreenGui")
+sg.Name = "ToggleGui"
+sg.Parent = game:GetService("CoreGui")
+
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0, 180, 0, 80)
+frame.Position = UDim2.new(0.5, -90, 0.2, 0)
+frame.BackgroundColor3 = Color3.fromRGB(15, 23, 42)
+frame.Parent = sg
+
+local label = Instance.new("TextLabel")
+label.Text = "GUI Status: ON"
+label.TextColor3 = Color3.fromRGB(74, 222, 128)
+label.Parent = frame
+
+local btn = Instance.new("TextButton")
+btn.Text = "Turn OFF"
+btn.BackgroundColor3 = Color3.fromRGB(220, 38, 38)
+btn.Parent = frame
+
+local isOn = true
+btn.MouseButton1Click:Connect(function()
+  isOn = not isOn
+  if isOn then
+    label.Text = "GUI Status: ON"
+    label.TextColor3 = Color3.fromRGB(74, 222, 128)
+    btn.Text = "Turn OFF"
+    btn.BackgroundColor3 = Color3.fromRGB(220, 38, 38)
+  else
+    label.Text = "GUI Status: OFF"
+    label.TextColor3 = Color3.fromRGB(248, 113, 113)
+    btn.Text = "Turn ON"
+    btn.BackgroundColor3 = Color3.fromRGB(22, 163, 74)
+  end
+  print("GUI toggled:", tostring(isOn))
+end)
+print("Spawned interactive GUI On/Off!")`;
+  } else if (type === "drag") {
+    scriptBox.value = `if _G and _G.spawnDraggableOnOffGui then
+  _G.spawnDraggableOnOffGui("[Draggable ON/OFF] Status: ON", "[Draggable ON/OFF] Status: OFF")
+end`;
+  } else if (type === "heli") {
+    spawnHelicopterRig();
+  }
+}
+
+async function loadRobloxAvatar() {
+  const uname = document.getElementById("usernameInput").value.trim() || "jasper109555";
+  playerProfile.username = uname;
+  playerProfile.displayName = uname;
+  try {
+    const res = await fetch("https://users.roproxy.com/v1/usernames/users", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ usernames: [uname], excludeBannedUsers: false })
+    });
+    const data = await res.json();
+    const user = data?.data?.[0];
+    if (!user) {
+      logMsg("[Roblox API] User not found: " + uname, "log-warn");
+      return;
+    }
+    playerProfile.username = user.name;
+    playerProfile.displayName = user.displayName;
+    playerProfile.userId = user.id;
+
+    const thumbRes = await fetch(`https://thumbnails.roproxy.com/v1/users/avatar-headshot?userIds=${user.id}&size=150x150&format=Png&isCircular=true`);
+    const thumbData = await thumbRes.json();
+    const imgUrl = thumbData?.data?.[0]?.imageUrl;
+    if (imgUrl) {
+      const img = document.getElementById("avatarImg");
+      img.src = imgUrl;
+      img.style.display = "block";
+    }
+
+    const avRes = await fetch(`https://avatar.roproxy.com/v1/users/${user.id}/avatar`);
+    const avData = await avRes.json();
+    if (avData?.bodyColors) {
+      torsoMat.color.setHex(0x2563eb);
+      headMat.color.setHex(0xfacc15);
+    }
+    logMsg(`[Roblox API] Character bound to ${user.displayName} (@${user.name}, ID: ${user.id})`, "log-ok");
+  } catch (_) {
+    logMsg("[Roblox API] Character bound to @" + uname + " (offline fallback)", "log-info");
+  }
+}
+loadRobloxAvatar();
+
+/* ================= MOVEMENT, FLY & LOOP ================= */
+const playerState = {
+  walkSpeed: 16,
+  jumpPower: 50,
+  velY: 0,
+  grounded: true,
+  joyX: 0,
+  joyY: 0,
+  camYaw: 0,
+  camPitch: 0.32,
+  moveX: 0,
+  moveZ: 0,
+  scriptHover: false,
+  scriptLiftTimer: 0
+};
+
+const spawnedMeshes = [];
+const heartbeatCallbacks = [];
+
+function resetWorld() {
+  while (spawnedMeshes.length) {
+    scene.remove(spawnedMeshes.pop());
+  }
+  if (heliGroup) { scene.remove(heliGroup); heliGroup = null; mainRotor = null; tailRotor = null; }
+  heartbeatCallbacks.length = 0;
+  document.getElementById("robloxGuiLayer").innerHTML = "";
+  const dragBox = document.getElementById("rbxDraggableOnOff");
+  if (dragBox) dragBox.remove();
+  character.position.set(0, 0, 0);
+  playerState.velY = 0;
+  playerState.walkSpeed = 16;
+  playerState.jumpPower = 50;
+  playerState.scriptHover = false;
+  playerState.scriptLiftTimer = 0;
+  logMsg("[World] Reset complete.", "log-info");
+}
+
+const joyZone = document.getElementById("joystickZone");
+const joyKnob = document.getElementById("joystickKnob");
+let joyTouchId = null;
+
+joyZone.addEventListener("touchstart", (e) => {
+  e.preventDefault();
+  const t = e.changedTouches[0];
+  joyTouchId = t.identifier;
+  updateJoy(t.clientX, t.clientY);
+}, { passive: false });
+
+joyZone.addEventListener("touchmove", (e) => {
+  e.preventDefault();
+  for (const t of e.changedTouches) {
+    if (t.identifier === joyTouchId) updateJoy(t.clientX, t.clientY);
+  }
+}, { passive: false });
+
+function endJoy(e) {
+  for (const t of e.changedTouches) {
+    if (t.identifier === joyTouchId) {
+      joyTouchId = null;
+      playerState.joyX = 0;
+      playerState.joyY = 0;
+      joyKnob.style.transform = "translate(0px, 0px)";
+    }
+  }
+}
+joyZone.addEventListener("touchend", endJoy);
+joyZone.addEventListener("touchcancel", endJoy);
+
+function updateJoy(cx, cy) {
+  const rect = joyZone.getBoundingClientRect();
+  const centerX = rect.left + rect.width / 2;
+  const centerY = rect.top + rect.height / 2;
+  const maxR = rect.width / 2 - 20;
+  let dx = cx - centerX;
+  let dy = cy - centerY;
+  const dist = Math.hypot(dx, dy);
+  if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
+  joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+  playerState.joyX = dx / maxR;
+  playerState.joyY = dy / maxR;
+}
+
+document.getElementById("jumpBtn").addEventListener("touchstart", (e) => {
+  e.preventDefault();
+  triggerJump();
+}, { passive: false });
+document.getElementById("jumpBtn").addEventListener("mousedown", triggerJump);
+
+function triggerJump() {
+  if (playerState.scriptHover) {
+    character.position.y += 2.5;
+    return;
+  }
+  if (playerState.grounded) {
+    playerState.velY = playerState.jumpPower * 0.42;
+    playerState.grounded = false;
+  }
+}
+
+let camTouchId = null, lastCamX = 0, lastCamY = 0;
+canvas.addEventListener("touchstart", (e) => {
+  const t = e.changedTouches[0];
+  cerId() end
+    if k == "Character" then return characterObj end
+    return rawget(t, k)
+  end
+})
+
+local runService = {
+  Heartbeat = makeSignal(),
+  RenderStepped = makeSignal(),
+  Stepped = makeSignal()
+}
+
+workspace = {
+  Name = "Workspace",
+  Gravity = 196.2,
+  CurrentCamera = { CFrame = CFrame.new(0, 10, 16) },
+  FindFirstChild = function() return nil end,
+  GetChildren = function() return {} end
+}
+
+game = {
+  Players = { LocalPlayer = localPlayer, GetPlayers = function() return { localPlayer } end },
+  Workspace = workspace,
+  CoreGui = { Name = "CoreGui", FindFirstChild = function() return nil end },
+  ReplicatedStorage = { FindFirstChild = function() return nil end },
+  Lighting = { ClockTime = 14 },
+  GetService = function(_, svc)
+    if svc == "Players" then return game.Players end
+    if svc == "Workspace" then return workspace end
+    if svc == "CoreGui" then return game.CoreGui end
+    if svc == "ReplicatedStorage" then return game.ReplicatedStorage end
+    if svc == "Lighting" then return game.Lighting end
+    if svc == "RunService" then return runService end
+    if svc == "TweenService" then
+      return { Create = function(_, inst, _, goal)
+        return { Play = function()
+          if inst and goal then
+            for gk, gv in pairs(goal) do inst[gk] = gv end
+          end
+        end }
+      end }
+    end
+    return { FindFirstChild = function() return nil end, GetService = function() return {} end }
+  end,
+  HttpGet = function(_, url)
+    return bridge:httpGetNote(tostring(url))
+  end
+}
+`;
+
+function runLuaScript() {
+  const rawCode = scriptBox.value;
+  if (!rawCode.trim()) { logMsg("[Warn] Script box is empty.", "log-warn"); return; }
+  try {
+    const prepped = preprocessLuau(rawCode);
+    fengari.load(ROBLOX_LUA_ENV + "\n" + prepped)();
+    logMsg("[Activated] Script ran for @" + playerProfile.username + ".", "log-ok");
+  } catch (err) {
+    logMsg("[Lua Error] " + err.message, "log-err");
+  }
+}
+</script>
+</body>
+</html>
+  
